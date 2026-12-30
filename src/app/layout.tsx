@@ -1,6 +1,6 @@
 'use client'; // This layout uses client-side hooks and event listeners
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from "next/image";
 import GooeyNav from "@/blocks/Components/GooeyNav/GooeyNav";
 import { usePathname } from 'next/navigation';
@@ -67,8 +67,47 @@ export default function RootLayout({
   // Get current pathname
   const pathname = usePathname();
 
-  // Calculate active index based on pathname
-  const activeIndex = items.findIndex(item => item.href === pathname);
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, items.findIndex(item => item.href === pathname)));
+  // True while a nav click is scrolling the page, so the sections it passes don't light up
+  const navigatingRef = useRef(false);
+
+  const handleNavSelect = (index: number) => {
+    navigatingRef.current = true;
+    setActiveIndex(index);
+  };
+
+  // Highlight the nav item of the section currently on screen
+  useEffect(() => {
+    let idleTimer: ReturnType<typeof setTimeout>;
+
+    const update = () => {
+      let current = Math.max(0, items.findIndex(item => item.href === pathname));
+      if (pathname === '/') {
+        items.forEach((item, index) => {
+          const el = item.href.startsWith('/#') && document.getElementById(item.href.slice(2));
+          if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) current = index;
+        });
+      }
+      setActiveIndex(current);
+    };
+
+    const onScroll = () => {
+      if (!navigatingRef.current) return update();
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        navigatingRef.current = false;
+        update();
+      }, 150);
+    };
+
+    navigatingRef.current = false;
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      clearTimeout(idleTimer);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [pathname]);
 
 
 
@@ -180,7 +219,8 @@ export default function RootLayout({
               particleCount={6}
               particleDistances={[90, 10]}
               particleR={100}
-              initialActiveIndex={activeIndex !== -1 ? activeIndex : 0} // Set dynamically, default to 0 if not found
+              activeIndex={activeIndex}
+              onSelect={handleNavSelect}
               animationTime={600}
               timeVariance={300}
               colors={[1, 2, 3, 1, 2, 3, 1, 4]}
@@ -216,8 +256,10 @@ export default function RootLayout({
                   key={index}
                   href={item.href}
                   prefetch={true}
-                  className="text-white hover:text-gray-300 py-2 px-4 font-medium text-base sm:text-lg"
+                  aria-current={activeIndex === index ? 'location' : undefined}
+                  className="text-white/60 aria-[current]:text-white aria-[current]:font-bold hover:text-gray-300 py-2 px-4 font-medium text-base sm:text-lg"
                   onClick={(e) => {
+                    handleNavSelect(index);
                     setMobileMenuOpen(false);
                     if (item.href.includes('#') && pathname === '/') {
                       const hash = item.href.substring(item.href.indexOf('#') + 1);

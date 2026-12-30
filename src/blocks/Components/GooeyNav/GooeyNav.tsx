@@ -2,7 +2,7 @@
 	Installed from https://reactbits.dev/ts/tailwind/
 */
 
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect } from "react";
 import Link from 'next/link';
 
 interface GooeyNavItem {
@@ -18,7 +18,8 @@ export interface GooeyNavProps {
 	particleR?: number;
 	timeVariance?: number;
 	colors?: number[];
-	initialActiveIndex?: number;
+	activeIndex: number;
+	onSelect: (index: number) => void;
 }
 
 const GooeyNav: React.FC<GooeyNavProps> = ({
@@ -29,13 +30,14 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
 	particleR = 100,
 	timeVariance = 300,
 	colors = [1, 2, 3, 1, 2, 3, 1, 4],
-	initialActiveIndex = 0,
+	activeIndex,
+	onSelect,
 }) => {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const navRef = useRef<HTMLUListElement>(null);
 	const filterRef = useRef<HTMLSpanElement>(null);
 	const textRef = useRef<HTMLSpanElement>(null);
-	const [activeIndex, setActiveIndex] = useState<number>(initialActiveIndex);
+	const prevIndexRef = useRef(activeIndex);
 	const noise = (n = 1) => n / 2 - Math.random() * n;
 	const getXY = (
 		distance: number,
@@ -111,38 +113,13 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
 		Object.assign(textRef.current.style, styles);
 		textRef.current.innerText = element.innerText;
 	};
-	const handleClick = (e: React.MouseEvent<HTMLLIElement>, index: number) => {
-		const liEl = e.currentTarget;
-		if (activeIndex === index) return;
-		setActiveIndex(index);
-		updateEffectPosition(liEl);
-		if (filterRef.current) {
-			const particles = filterRef.current.querySelectorAll(".particle");
-			particles.forEach((p) => filterRef.current!.removeChild(p));
-		}
-		if (textRef.current) {
-			textRef.current.classList.remove("active");
-			void textRef.current.offsetWidth;
-			textRef.current.classList.add("active");
-		}
-		if (filterRef.current) {
-			makeParticles(filterRef.current);
-		}
-	};
-	const handleKeyDown = (
-		e: React.KeyboardEvent<HTMLAnchorElement>,
-		index: number,
-	) => {
-		if (e.key === "Enter" || e.key === " ") {
-			e.preventDefault();
-			const liEl = e.currentTarget.parentElement;
-			if (liEl) {
-				handleClick(
-					{ currentTarget: liEl } as React.MouseEvent<HTMLLIElement>,
-					index,
-				);
-			}
-		}
+	const playEffect = () => {
+		if (!filterRef.current || !textRef.current) return;
+		filterRef.current.querySelectorAll(".particle").forEach((p) => p.remove());
+		textRef.current.classList.remove("active");
+		void textRef.current.offsetWidth;
+		textRef.current.classList.add("active");
+		makeParticles(filterRef.current);
 	};
 	useEffect(() => {
 		if (!navRef.current || !containerRef.current) return;
@@ -152,6 +129,10 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
 		if (activeLi) {
 			updateEffectPosition(activeLi);
 			textRef.current?.classList.add("active");
+		}
+		if (prevIndexRef.current !== activeIndex) {
+			prevIndexRef.current = activeIndex;
+			playEffect();
 		}
 		const resizeObserver = new ResizeObserver(() => {
 			const currentActiveLi = navRef.current?.querySelectorAll("li")[
@@ -163,6 +144,7 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
 		});
 		resizeObserver.observe(containerRef.current);
 		return () => resizeObserver.disconnect();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [activeIndex]);
 
 	return (
@@ -321,15 +303,16 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
 						{items.map((item, index) => (
 							<li
 								key={index}
-								className={`py-[0.6em] px-[1em] rounded-full relative transition-[background-color_color_box-shadow] duration-300 ease shadow-[0_0_0.5px_1.5px_transparent] text-white ${
+								className={`rounded-full relative transition-[background-color_color_box-shadow] duration-300 ease shadow-[0_0_0.5px_1.5px_transparent] text-white ${
 									activeIndex === index ? "active" : ""
 								}`}
-								onClick={(e) => handleClick(e, index)}
 							>
 								<Link
 									href={item.href}
 									prefetch={true}
+									aria-current={activeIndex === index ? "location" : undefined}
 									onClick={(e) => {
+										onSelect(index);
 										if (item.href.includes('#')) {
 											const hash = item.href.substring(item.href.indexOf('#') + 1);
 											const el = document.getElementById(hash);
@@ -339,8 +322,7 @@ const GooeyNav: React.FC<GooeyNavProps> = ({
 											}
 										}
 									}}
-									onKeyDown={(e) => handleKeyDown(e, index)}
-									className="outline-none"
+									className="block py-[0.6em] px-[1em] rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white"
 								>
 									{item.label}
 								</Link>
