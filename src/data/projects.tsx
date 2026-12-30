@@ -48,7 +48,7 @@ export const projects: Project[] = [
     subtitle: 'Proyek Mandiri • Medical AI Web Platform End-to-End',
     category: 'both',
     categoryLabel: 'AI + Software Engineering',
-    badge: 'Production Medical Platform • VPS Deployed',
+    badge: 'Medical AI Platform • VPS Deployed',
     metrics: 'End-to-End Clinical Web • Dockerized Architecture',
     description:
       'Platform web medis end-to-end untuk rekam medis pasien dan segmentasi tumor otak 3D MRI (.nii.gz). Dashboard responsif Flutter Web + GetX bertema korporat medis, backend FastAPI + PostgreSQL 15 + SQLAlchemy ORM, autentikasi multi-role JWT (Admin, Dokter, Radiolog), Algoritma Dynamic Slice Selection otomatis, dan deployment VPS Hostinger via Docker Compose & Nginx.',
@@ -96,7 +96,7 @@ export const projects: Project[] = [
     subtitle: 'Aplikasi Toko Online • Full Stack E-Commerce Platform',
     category: 'software',
     categoryLabel: 'Software Engineering & Full Stack',
-    badge: 'Production E-Commerce • Midtrans & RajaOngkir',
+    badge: 'Full Stack E-Commerce • Midtrans & RajaOngkir',
     metrics: 'Dynamic Variant Matrix • Cross-Tab Zustand • Instant Midtrans',
     description:
       'Aplikasi web toko online pelanggan dengan matriks varian produk dinamis (stok, harga, dan berat realtime), sinkronisasi keranjang belanja lintas tab via Zustand, checkout adaptif berbasis kodepos, serta pembayaran instan (QRIS, VA Bank, E-Wallet) via Midtrans.',
